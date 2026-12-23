@@ -209,7 +209,14 @@ echo "Grub will be installed on: $grub_type"
 # EFI names no disk: one pass with an empty target.
 for target in "${install_targets[@]:-}"; do
     # shellcheck disable=SC2086 # the command and its options are split on purpose
-    if ! $_grub_install $target; then
+    if $_grub_install $target; then
+        continue
+    fi
+    # Firmware whose variable store is full or defective refuses the boot entry,
+    # which grub-install registers after it has written the loader.
+    if [[ "$grub_type" == "EFI" && -z "$bootnum" ]] && $_grub_install --no-nvram; then
+        echo "WARNING: the firmware did not accept a boot entry, so this system starts only if its disk has an EFI fallback boot loader; if it does not start, repair it from a live system with biglinux-grub-restore" >&2
+    else
         echo "Failed: $_grub_install $target" >&2
         echo "WARNING: Bootloader is not properly installed, system may not be bootable" >&2
         failed_update=true

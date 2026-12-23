@@ -49,7 +49,6 @@ with_modules "$@" && recorded
 # A refused install has already replaced the image in /boot/grub, which a
 # start through blocklists reads, and may have cut a loader short on a full
 # EFI partition: the loader is written again, without the modules.
-printf '%s\n' 'grub-btrfs-timeshift: grub-install refused the boot menu modules; writing the boot loader without them' >&2
 /usr/bin/grub-install "$@" || exit
 printf '%s\n' 'grub-btrfs-timeshift: the boot loader has no boot menu modules built in; restoring a restore point older than the installed GRUB can stop the start at "grub rescue>"' >&2
 recorded
