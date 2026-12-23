@@ -123,9 +123,9 @@ if [ -x "$root/usr/bin/sbctl" ] && ! arch-chroot "$root" sbctl sign-all -g; then
 fi
 # install-grub leaves the EFI fallback with the GRUB it replaced. The restored
 # system may predate grub-efi-fallback, so it runs the copy installed here.
-# The fallback is used only when the firmware loses its boot entries.
+# The fallback is used only when the firmware lost or refused the boot entry.
 arch-chroot "$root" sh -s </usr/share/libalpm/scripts/grub-efi-fallback ||
-	printf '%s\n' 'grub-btrfs-timeshift: the EFI fallback loader could not be updated or signed; the system starts from its own boot entry'
+	printf '%s\n' 'grub-btrfs-timeshift: the EFI fallback loader could not be updated or signed; the system starts only if the firmware has a boot entry for it'
 # With big-secureboot, a restored system with Manjaro's install-grub has just
 # put the unsigned GRUB over the shim in the fallback, and any install-grub may
 # have put its own entry first: under Secure Boot neither starts. refresh puts
