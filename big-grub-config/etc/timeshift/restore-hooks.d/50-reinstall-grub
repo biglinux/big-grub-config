@@ -81,8 +81,10 @@ if arch-chroot "$root" env PATH="$modules_path/usr/local/sbin:/usr/local/bin:/us
 elif ls "$root"/boot/grub/*-efi/core.efi >/dev/null 2>&1; then
 	# An older install-grub also fails when the firmware refuses a boot entry,
 	# with the loader already replaced; the copy installed here goes on.
-	arch-chroot "$root" env PATH="$modules_path/usr/local/sbin:/usr/local/bin:/usr/bin" \
-		bash -s -- --no-menu </usr/bin/install-grub || fail 'install-grub failed'
+	mount --bind /usr/bin/install-grub "$root/usr/bin/install-grub" ||
+		fail 'cannot mount the newer install-grub'
+	arch-chroot "$root" env PATH="$modules_path/usr/local/sbin:/usr/local/bin:/usr/bin" install-grub --no-menu ||
+		fail 'install-grub failed'
 else
 	# An install-grub from before it looked under LUKS and LVM for the disk
 	# finds no GRUB on the mapped device, where BIOS GRUB never is. A BIOS
