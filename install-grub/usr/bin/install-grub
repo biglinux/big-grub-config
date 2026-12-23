@@ -213,10 +213,9 @@ for target in "${install_targets[@]:-}"; do
         continue
     fi
     # Firmware whose variable store is full or defective refuses the boot entry,
-    # which grub-install registers after it has written the loader. It starts
-    # this system from the EFI fallback instead.
+    # which grub-install registers after it has written the loader.
     if [[ "$grub_type" == "EFI" && -z "$bootnum" ]] && $_grub_install --no-nvram; then
-        echo "WARNING: the firmware did not accept a boot entry; if this system does not start, choose its disk in the computer's boot menu" >&2
+        echo "WARNING: the firmware did not accept a boot entry, so only the EFI fallback boot loader starts this system; if it does not start, repair it from a live system with biglinux-grub-restore" >&2
     else
         echo "Failed: $_grub_install $target" >&2
         echo "WARNING: Bootloader is not properly installed, system may not be bootable" >&2
