@@ -140,4 +140,14 @@ fi
 # here keeps that menu, which still boots, so it does not fail the hook.
 arch-chroot "$root" /usr/share/libalpm/scripts/grub-btrfs-timeshift ||
 	printf '%s\n' 'grub-btrfs-timeshift: the boot menu was not regenerated; the restored one stays'
+# A restored system from before list-snapshots dates the system just replaced by
+# its creation, or leaves it out; the generator installed here lists them again.
+lists=/usr/lib/grub-btrfs-timeshift
+menu=/etc/grub.d/41_snapshots-btrfs
+if [ -d "$root$lists" ] && [ ! -e "$root$lists/list-snapshots" ] && [ -e "$root$menu" ] &&
+	[ ! -e "$root/etc/grub-biglinux-hooks.disabled" ] && grep -qs "$lists/list-snapshots" "$menu"; then
+	mount --bind "$lists" "$root$lists" && mount --bind "$menu" "$root$menu" &&
+		arch-chroot "$root" update-grub ||
+		printf '%s\n' 'grub-btrfs-timeshift: the restore points in the boot menu were listed by the restored system'
+fi
 exit 0
