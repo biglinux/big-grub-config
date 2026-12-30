@@ -343,6 +343,8 @@ class SnapshotRestoreApp(Adw.Application):
 
         # Set the content
         self.window.set_content(main_box)
+        # Otherwise the close button has the focus, and Enter closes the window
+        self.window.set_focus(self.restore_button)
         self.window.present()
 
         # Center after presenting
