@@ -130,6 +130,10 @@ if restore_pristine /etc/grub.d/41_snapshots-btrfs; then
 		"submenu '\${title_submenu}' { echo }\"" \
 		"    $back_entry"
 
+	patch_line /etc/grub.d/41_snapshots-btrfs instead \
+		'    for snap in $(btrfs subvolume list -sa "${btrfs_subvolume_sort}" /); do # Parse btrfs snapshots' \
+		'    for snap in $(/usr/lib/grub-btrfs-timeshift/list-snapshots "${GRUB_BTRFS_SUBVOLUME_SORT-}"); do # Parse btrfs snapshots'
+
 	# Icons, again by class: the list in the main menu, each restore point in
 	# the list, and the date heading inside a restore point.
 	patch_line /etc/grub.d/41_snapshots-btrfs instead \
