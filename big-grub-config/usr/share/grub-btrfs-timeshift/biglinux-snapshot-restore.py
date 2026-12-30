@@ -36,6 +36,12 @@ except:
     _ = lambda x: x
 
 
+# pkexec's own exit statuses: the person closed the password dialog, or the
+# password was not an administrator's. Nothing ran in either.
+PKEXEC_DISMISSED = 126
+PKEXEC_NOT_AUTHORIZED = 127
+
+
 class SnapshotDetector:
     """Handles detection and parsing of current snapshot information"""
     
@@ -117,7 +123,8 @@ class SnapshotRestorer:
         self.progress_callback = progress_callback
 
     def restore_snapshot(self, snapshot_name):
-        """Restore a snapshot; returns (success, what the person must read).
+        """Restore a snapshot; returns (success, what the person must read),
+        with nothing to read when the person closed the password dialog.
 
         big-btrfs-snapshot runs the restore hooks that reinstall GRUB and puts
         the previous system back when they fail. The hooks and the tool say
@@ -132,6 +139,14 @@ class SnapshotRestorer:
             )
         except OSError as error:
             return False, str(error)
+        if result.returncode == PKEXEC_DISMISSED:
+            return False, ""
+        if result.returncode == PKEXEC_NOT_AUTHORIZED:
+            # big-recovery, which this package depends on, has it translated.
+            return False, gettext.dgettext(
+                "big-recovery",
+                "This needs the password of an administrator of this computer.",
+            )
         output = result.stdout + result.stderr
         notes = "\n".join(
             line
@@ -438,19 +453,23 @@ class SnapshotRestoreApp(Adw.Application):
         self.restore_button.set_label(_("Restart"))
         self.restore_button.remove_css_class("suggested-action")
         self.restore_button.add_css_class("destructive-action")
+        self.restore_button.grab_focus()
         
         return False
     
     def _restoration_failed(self, error_message):
-        """Handle restoration failure"""
+        """Handle restoration failure; an empty message means the person gave up"""
         self.is_restoring = False
         
         self.spinner.set_visible(False)
+        self.description.set_visible(not error_message)
+        self.status_label.set_visible(bool(error_message))
         self.status_label.set_text(_("Error: {}").format(error_message))
         self.status_label.add_css_class("error")
         
         self.restore_button.set_sensitive(True)
         self.restore_button.set_label(_("Restore System"))
+        self.restore_button.grab_focus()
         
         return False
     
