@@ -136,6 +136,12 @@ if [ -x "$root/usr/bin/big-secureboot" ] && ! arch-chroot "$root" big-secureboot
 	printf '%s\n' 'grub-btrfs-timeshift: big-secureboot could not put its boot loaders back; with Secure Boot on, run "sudo big-secureboot refresh" before restarting'
 fi
 
+# Unmounting does not write an EFI partition the running system also has
+# mounted, and the computer can lose power right after a restore.
+findmnt -lno FSTYPE,TARGET -R "$root" | while read -r type target; do
+	[ "$type" != vfat ] || sync -f "$target"
+done
+
 # The menu restored with @ lists the restore points of its own day. A failure
 # here keeps that menu, which still boots, so it does not fail the hook.
 arch-chroot "$root" /usr/share/libalpm/scripts/grub-btrfs-timeshift ||
