@@ -152,7 +152,8 @@ class SnapshotRestoreApp(Adw.Application):
         self.window = None
         self.restore_button = None
         self.status_label = None
-        self.progress_bar = None
+        self.description = None
+        self.spinner = None
         self.is_restoring = False
         self.is_restored = False
         
@@ -229,7 +230,7 @@ class SnapshotRestoreApp(Adw.Application):
         content_box.set_margin_end(20)
 
         # Icon centered
-        icon = Gtk.Image.new_from_icon_name("big-timeshift")
+        icon = Gtk.Image.new_from_icon_name("big-btrfs-snapshot")
         icon.set_pixel_size(72)
         icon.set_halign(Gtk.Align.CENTER)
         icon.set_margin_bottom(8)
@@ -270,21 +271,22 @@ class SnapshotRestoreApp(Adw.Application):
         content_box.append(info_group)
         
         # Description
-        description = Gtk.Label()
-        description.set_text(_("The system was booted from a restore point (Snapshot).\n\n"
+        self.description = Gtk.Label()
+        self.description.set_text(_("The system was booted from a restore point (Snapshot).\n\n"
                             "To make this restore point the default boot option, "
                             "click the button below."))
-        description.set_wrap(True)
-        description.set_justify(Gtk.Justification.CENTER)
-        description.add_css_class("body")
-        description.set_margin_top(15)
-        description.set_margin_bottom(20)
-        content_box.append(description)
+        self.description.set_wrap(True)
+        self.description.set_justify(Gtk.Justification.CENTER)
+        self.description.add_css_class("body")
+        self.description.set_margin_top(15)
+        self.description.set_margin_bottom(20)
+        content_box.append(self.description)
         
-        # Progress bar (initially hidden)
-        self.progress_bar = Gtk.ProgressBar()
-        self.progress_bar.set_visible(False)
-        content_box.append(self.progress_bar)
+        # Takes the place of the description while the system is restored
+        self.spinner = Adw.Spinner()
+        self.spinner.set_size_request(48, 48)
+        self.spinner.set_visible(False)
+        content_box.append(self.spinner)
         
         # Status label
         self.status_label = Gtk.Label()
@@ -298,6 +300,7 @@ class SnapshotRestoreApp(Adw.Application):
         button_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
         button_box.set_halign(Gtk.Align.CENTER)
         button_box.set_margin_top(16)
+        button_box.set_margin_bottom(16)
 
         # Restore button
         self.restore_button = Gtk.Button()
@@ -307,12 +310,12 @@ class SnapshotRestoreApp(Adw.Application):
         self.restore_button.set_size_request(200, 40)
         self.restore_button.connect("clicked", self.on_restore_clicked)
         button_box.append(self.restore_button)
-        
-        content_box.append(button_box)
 
         # Add content to ScrolledWindow
         scrolled_window.set_child(content_box)
         main_box.append(scrolled_window)
+        # Below the scrolled text, so that long notes never push it out of view
+        main_box.append(button_box)
 
         # Set the content
         self.window.set_content(main_box)
@@ -371,8 +374,8 @@ class SnapshotRestoreApp(Adw.Application):
         self.restore_button.set_sensitive(False)
         self.restore_button.set_label(_("Restoring..."))
         
-        self.progress_bar.set_visible(True)
-        self.progress_bar.pulse()
+        self.description.set_visible(False)
+        self.spinner.set_visible(True)
         self.status_label.set_visible(True)
         
         # Start restoration in background thread
@@ -412,7 +415,6 @@ class SnapshotRestoreApp(Adw.Application):
     def _update_status(self, message):
         """Update status label from main thread"""
         self.status_label.set_text(message)
-        self.progress_bar.pulse()
         return False
     
     def _restoration_completed(self, notes):
@@ -421,7 +423,7 @@ class SnapshotRestoreApp(Adw.Application):
         self.is_restoring = False
         self.is_restored = True
         
-        self.progress_bar.set_visible(False)
+        self.spinner.set_visible(False)
         text = _("Restoration completed successfully! Please reboot the system.")
         self.status_label.set_text(f"{text}\n\n{notes}" if notes else text)
         self.status_label.add_css_class("warning" if notes else "success")
@@ -437,7 +439,7 @@ class SnapshotRestoreApp(Adw.Application):
         """Handle restoration failure"""
         self.is_restoring = False
         
-        self.progress_bar.set_visible(False)
+        self.spinner.set_visible(False)
         self.status_label.set_text(_("Error: {}").format(error_message))
         self.status_label.add_css_class("error")
         
