@@ -159,6 +159,11 @@ class SnapshotRestoreApp(Adw.Application):
         
     def do_activate(self):
         """Application activation handler"""
+        # A second launch shows the window already open, which may be restoring
+        if self.window:
+            self.window.present()
+            return
+
         # Check if in snapshot
         if not SnapshotDetector.is_in_snapshot():
             print(_("Snapshot not detected: This application only runs when booted from a Timeshift snapshot."))
@@ -182,6 +187,8 @@ class SnapshotRestoreApp(Adw.Application):
         self.window.set_title(f"Snapshot {self.snapshot_info['name']}")
         self.window.set_default_size(500, 650)
         self.window.set_resizable(False)
+        # Closed, it would leave the restore with nobody to read its output
+        self.window.connect('close-request', lambda *_args: self.is_restoring)
         
         # Center the window on the screen
         self.window.set_modal(True)
@@ -212,7 +219,7 @@ class SnapshotRestoreApp(Adw.Application):
         # Ensure button is perfectly square for circular effect
         close_button.set_valign(Gtk.Align.CENTER)
         close_button.set_halign(Gtk.Align.CENTER)
-        close_button.connect('clicked', self._on_close_clicked)
+        close_button.connect('clicked', lambda *_args: self.window.close())
         header_box.append(close_button)
         
         main_box.append(header_box)
@@ -309,6 +316,8 @@ class SnapshotRestoreApp(Adw.Application):
         self.restore_button.add_css_class("pill")
         self.restore_button.set_size_request(200, 40)
         self.restore_button.connect("clicked", self.on_restore_clicked)
+        # Neither can be pressed while the system is restored
+        self.restore_button.bind_property("sensitive", close_button, "sensitive")
         button_box.append(self.restore_button)
 
         # Add content to ScrolledWindow
@@ -354,10 +363,6 @@ class SnapshotRestoreApp(Adw.Application):
             pass  # Fallback to default positioning
         return False
 
-    def _on_close_clicked(self, button):
-        """Handle close button click"""
-        self.quit()
-    
     def on_restore_clicked(self, button):
         """Handle restore button click"""
         if self.is_restored:
@@ -376,6 +381,7 @@ class SnapshotRestoreApp(Adw.Application):
         
         self.description.set_visible(False)
         self.spinner.set_visible(True)
+        self.status_label.remove_css_class("error")
         self.status_label.set_visible(True)
         
         # Start restoration in background thread
