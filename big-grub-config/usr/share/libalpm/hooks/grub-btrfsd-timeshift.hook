@@ -1,11 +1,13 @@
 # grub-btrfsd runs only where /usr/bin/timeshift exists, its unit's condition:
 # whichever package brings or takes that file starts or stops it now rather
-# than at the next boot.
+# than at the next boot. Without inotifywait it ends with an error that names
+# the package to install, and starts once that arrives.
 [Trigger]
 Type = Path
 Operation = Install
 Operation = Remove
 Target = usr/bin/timeshift
+Target = usr/bin/inotifywait
 
 [Action]
 Description = Starting or stopping grub-btrfsd to match Timeshift
