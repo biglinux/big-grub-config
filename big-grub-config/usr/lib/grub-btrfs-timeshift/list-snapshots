@@ -1,0 +1,27 @@
+#!/bin/sh
+# Prints the snapshots for the boot menu in the format of `btrfs subvolume list
+# -sa`, which grub-btrfs reads. For a restore point that list has two faults:
+# its date is when the system in it was created, not when the point was taken,
+# and it leaves out the system first installed, which a restore keeps as a
+# point but btrfs did not create as a snapshot. The name of the point has the
+# right date.
+#
+# $1 is GRUB_BTRFS_SUBVOLUME_SORT; without it, the newest comes first.
+snapshots=$(btrfs subvolume list -sa /) || exit 1
+subvolumes=$(btrfs subvolume list -a "--sort=${1:--rootid}" /) || exit 1
+
+printf '%s\n--\n%s\n' "$snapshots" "$subvolumes" |
+	awk '
+		$0 == "--" { listing = 1; next }
+		!listing { snapshot[$2] = $0; next }
+		$NF ~ /^(<FS_TREE>\/)?timeshift-btrfs\/snapshots\/[0-9]+-[0-9]+-[0-9]+_[0-9]+-[0-9]+-[0-9]+\/@$/ {
+			split($NF, parts, "/")
+			name = parts[$NF ~ /^</ ? 4 : 3]
+			time = substr(name, 12)
+			gsub("-", ":", time)
+			print "ID", $2, "gen", $4, "cgen", $4, "top level", $7, "otime", substr(name, 1, 10), time, "path", $NF
+			next
+		}
+		$2 in snapshot { print snapshot[$2] }
+	' |
+	if [ -n "$1" ]; then cat; else sort -s -r -k 11,12; fi
