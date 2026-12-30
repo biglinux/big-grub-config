@@ -139,7 +139,8 @@ fi
 # Unmounting does not write an EFI partition the running system also has
 # mounted, and the computer can lose power right after a restore.
 findmnt -lno FSTYPE,TARGET -R "$root" | while read -r type target; do
-	[ "$type" != vfat ] || sync -f "$target"
+	[ "$type" != vfat ] || sync -f "$target" ||
+		printf '%s\n' "grub-btrfs-timeshift: the EFI partition at ${target#"$root"} could not be written to disk; check that disk before restarting"
 done
 
 # The menu restored with @ lists the restore points of its own day. A failure
