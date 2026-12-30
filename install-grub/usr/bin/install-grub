@@ -252,8 +252,10 @@ if [[ "$failed_update" == "false" ]] && $write_menu; then
     update-grub
 fi
 
-# message the user about checking priorities
+# message the user about checking priorities; the entry big-secureboot
+# makes, under this name on every distribution, starts this same GRUB through shim
 if [[ "$grub_type" == "EFI" ]] && [[ "${current_boot_entry,,}" != "${bootloader_id,,}" ]] \
+    && [[ "${current_boot_entry,,}" != "biglinux secure boot" ]] \
     && [[ "$failed_update" == "false" ]]; then
     printf "Warning: GRUB bootloader at '%s' was updated.\n" "$(dirname "$efi_source_file")"
     printf "Your booted entry '%s' is not the same as '%s'.\n" "${current_boot_entry}" "${bootloader_id}"

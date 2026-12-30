@@ -77,7 +77,7 @@ class SnapshotDetector:
                 # Format date and time for display
                 try:
                     date_obj = datetime.strptime(date_part, '%Y-%m-%d')
-                    formatted_date = date_obj.strftime('%d/%m/%Y')
+                    formatted_date = date_obj.strftime('%x')
                     formatted_time = time_part.replace('-', ':')
                     
                     return {
@@ -199,7 +199,7 @@ class SnapshotRestoreApp(Adw.Application):
     def create_main_window(self):
         """Create the main application window"""
         self.window = Adw.ApplicationWindow(application=self)
-        self.window.set_title(f"Snapshot {self.snapshot_info['name']}")
+        self.window.set_title(_("Restore System"))
         self.window.set_default_size(500, 650)
         self.window.set_resizable(False)
         # Closed, it would leave the restore with nobody to read its output
@@ -260,7 +260,8 @@ class SnapshotRestoreApp(Adw.Application):
         
         # Title
         title_label = Gtk.Label()
-        title_label.set_markup(f"<span size='large' weight='bold'>Snapshot {self.snapshot_info['name']}</span>")
+        title_label.set_text(_("Restore System"))
+        title_label.add_css_class("title-2")
         title_label.set_halign(Gtk.Align.CENTER)
         title_label.set_margin_bottom(12)
         content_box.append(title_label)
@@ -343,6 +344,8 @@ class SnapshotRestoreApp(Adw.Application):
 
         # Set the content
         self.window.set_content(main_box)
+        # Otherwise the close button has the focus, and Enter closes the window
+        self.window.set_focus(self.restore_button)
         self.window.present()
 
         # Center after presenting
